@@ -1,0 +1,72 @@
+{
+  "providerId": "truro-penwith",
+  "name": "Truro & Penwith College",
+  "formUrl": "https://www.truro-penwith.ac.uk/adult-learning-course-enquiry-form/",
+  "steps": [
+    {
+      "action": "goto",
+      "target": "https://www.truro-penwith.ac.uk/adult-learning-course-enquiry-form/",
+      "description": "Navigate to enquiry form"
+    },
+    {
+      "action": "waitFor",
+      "target": "form, .form-container",
+      "timeout": 10000,
+      "description": "Wait for form to load"
+    },
+    {
+      "action": "fill",
+      "target": "First Name",
+      "by": "label",
+      "value": "{{firstName}}",
+      "description": "Fill first name"
+    },
+    {
+      "action": "fill",
+      "target": "Surname",
+      "by": "label",
+      "value": "{{lastName}}",
+      "description": "Fill surname"
+    },
+    {
+      "action": "fill",
+      "target": "Email Address",
+      "by": "label",
+      "value": "{{email}}",
+      "description": "Fill email"
+    },
+    {
+      "action": "fill",
+      "target": "Telephone",
+      "by": "label",
+      "value": "{{phone}}",
+      "description": "Fill telephone"
+    },
+    {
+      "action": "select",
+      "target": "Course of Interest",
+      "by": "label",
+      "value": "{{courseInterest}}",
+      "description": "Select course of interest"
+    },
+    {
+      "action": "fill",
+      "target": "Additional Information",
+      "by": "label",
+      "value": "{{notes}}",
+      "description": "Fill additional notes"
+    },
+    {
+      "action": "click",
+      "target": "Submit Enquiry",
+      "by": "text",
+      "description": "Submit enquiry"
+    },
+    {
+      "action": "waitFor",
+      "target": ".success, .confirmation, h1:has-text('thank'), .thank-you",
+      "timeout": 15000,
+      "description": "Wait for thank you page"
+    }
+  ]
+}

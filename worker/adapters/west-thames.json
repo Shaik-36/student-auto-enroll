@@ -1,0 +1,89 @@
+{
+  "providerId": "west-thames",
+  "name": "West Thames College",
+  "formUrl": "https://www.west-thames.ac.uk/adults",
+  "steps": [
+    {
+      "action": "goto",
+      "target": "https://www.west-thames.ac.uk/adults",
+      "description": "Navigate to adult courses page"
+    },
+    {
+      "action": "click",
+      "target": "Apply Now",
+      "by": "text",
+      "description": "Click apply now button"
+    },
+    {
+      "action": "waitFor",
+      "target": "form",
+      "timeout": 10000,
+      "description": "Wait for application form"
+    },
+    {
+      "action": "fill",
+      "target": "input[name='firstName'], input[id*='first'], input[placeholder*='first']",
+      "value": "{{firstName}}",
+      "description": "Fill first name"
+    },
+    {
+      "action": "fill",
+      "target": "input[name='lastName'], input[id*='last'], input[placeholder*='last']",
+      "value": "{{lastName}}",
+      "description": "Fill last name"
+    },
+    {
+      "action": "fill",
+      "target": "input[type='email'], input[name='email']",
+      "value": "{{email}}",
+      "description": "Fill email address"
+    },
+    {
+      "action": "fill",
+      "target": "input[type='tel'], input[name='phone']",
+      "value": "{{phone}}",
+      "description": "Fill phone number"
+    },
+    {
+      "action": "fill",
+      "target": "input[type='date'], input[name='dob']",
+      "value": "{{dob}}",
+      "description": "Fill date of birth"
+    },
+    {
+      "action": "fill",
+      "target": "input[name='address1'], textarea[name='address']",
+      "value": "{{address1}}",
+      "description": "Fill address"
+    },
+    {
+      "action": "fill",
+      "target": "input[name='city']",
+      "value": "{{city}}",
+      "description": "Fill city"
+    },
+    {
+      "action": "fill",
+      "target": "input[name='postcode']",
+      "value": "{{postcode}}",
+      "description": "Fill postcode"
+    },
+    {
+      "action": "select",
+      "target": "select[name='course'], select[id*='course']",
+      "value": "{{courseInterest}}",
+      "description": "Select course interest"
+    },
+    {
+      "action": "click",
+      "target": "button[type='submit'], input[type='submit']",
+      "description": "Submit application"
+    },
+    {
+      "action": "waitFor",
+      "target": ".success, .thank, h1:has-text('thank'), h2:has-text('received')",
+      "timeout": 15000,
+      "description": "Wait for confirmation"
+    }
+  ]
+}

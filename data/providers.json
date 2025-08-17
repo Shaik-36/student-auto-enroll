@@ -1,0 +1,29 @@
+[
+  {
+    "providerId": "wolvcoll",
+    "name": "City of Wolverhampton College",
+    "formUrl": "https://www.wolvcoll.ac.uk/free-adult-courses-enquiry-form/",
+    "requirements": {
+      "fields": ["firstName", "lastName", "email", "phone", "dob", "address.postcode", "courseInterest"],
+      "uploads": ["photo?", "resume?"]
+    }
+  },
+  {
+    "providerId": "west-thames",
+    "name": "West Thames College",
+    "formUrl": "https://www.west-thames.ac.uk/adults",
+    "requirements": {
+      "fields": ["firstName", "lastName", "email", "phone", "dob", "address.*", "courseInterest"],
+      "uploads": []
+    }
+  },
+  {
+    "providerId": "truro-penwith",
+    "name": "Truro & Penwith College",
+    "formUrl": "https://www.truro-penwith.ac.uk/adult-learning-course-enquiry-form/",
+    "requirements": {
+      "fields": ["firstName", "lastName", "email", "phone", "courseInterest"],
+      "uploads": []
+    }
+  }
+]
