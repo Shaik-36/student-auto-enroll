@@ -34,27 +34,42 @@ class WorkerService {
     logger.info("Connecting to Redis with URL:", redisUrl.replace(/\/\/.*@/, "//***:***@"))
 
     this.redis = new Redis(redisUrl, {
-      maxRetriesPerRequest: 3,
-      lazyConnect: true,
-      retryDelayOnFailover: 100,
-      enableReadyCheck: false,
-      maxRetriesPerRequest: null,
+      maxRetriesPerRequest: 3, // Use finite retries instead of null for stability
+      lazyConnect: false,
+      enableReadyCheck: true,
+      connectTimeout: 10000,
+      commandTimeout: 5000, // Shorter timeout to prevent hanging
+      keepAlive: 30000,
+      family: 4,
+      // Reconnection settings
+      reconnectOnError: (err) => {
+        logger.warn("Redis reconnecting due to error:", err.message)
+        return err.message.includes("READONLY") || err.message.includes("ECONNRESET")
+      },
     })
 
     this.redis.on("connect", () => {
-      logger.info("Connected to Redis successfully")
-    })
-
-    this.redis.on("error", (error) => {
-      logger.error("Redis connection error:", error)
+      logger.info("Connected to Redis")
     })
 
     this.redis.on("ready", () => {
       logger.info("Redis connection is ready")
     })
 
+    this.redis.on("error", (error) => {
+      logger.error("Redis error:", error.message)
+      // Don't exit on Redis errors, let it reconnect
+    })
+
     this.redis.on("close", () => {
       logger.warn("Redis connection closed")
+      if (this.isRunning) {
+        logger.info("Attempting to reconnect to Redis...")
+      }
+    })
+
+    this.redis.on("reconnecting", () => {
+      logger.info("Reconnecting to Redis...")
     })
 
     // Graceful shutdown
@@ -66,12 +81,8 @@ class WorkerService {
     logger.info("Starting FreeCourses Worker Service")
 
     try {
-      await Promise.race([
-        this.redis.connect(),
-        new Promise((_, reject) =>
-          setTimeout(() => reject(new Error("Redis connection timeout after 10 seconds")), 10000),
-        ),
-      ])
+      await this.redis.ping()
+      logger.info("Connected to Redis")
 
       this.isRunning = true
       logger.info("Worker service started successfully")
@@ -88,11 +99,16 @@ class WorkerService {
   private async processJobs() {
     while (this.isRunning) {
       try {
-        // Pop job from queue (blocking operation with 5 second timeout)
-        const result = await this.redis.brpop("enrollment_queue", 5)
+        if (this.redis.status !== "ready") {
+          logger.warn("Redis not ready, waiting...")
+          await new Promise((resolve) => setTimeout(resolve, 1000))
+          continue
+        }
 
-        if (result && result[1]) {
-          const job: EnrollmentJob = JSON.parse(result[1])
+        const result = await this.redis.rpop("enrollment_queue")
+
+        if (result) {
+          const job: EnrollmentJob = JSON.parse(result)
           this.currentJob = job
 
           logger.info(
@@ -106,12 +122,19 @@ class WorkerService {
 
           await this.processEnrollment(job)
           this.currentJob = null
+        } else {
+          // No jobs available, wait before checking again
+          await new Promise((resolve) => setTimeout(resolve, 2000))
         }
       } catch (error) {
         logger.error("Error processing jobs:", redactPII(error))
 
-        // Wait before retrying to avoid tight error loops
-        await new Promise((resolve) => setTimeout(resolve, 5000))
+        if (error instanceof Error && error.message.includes("Connection is closed")) {
+          logger.warn("Redis connection lost, waiting for reconnection...")
+          await new Promise((resolve) => setTimeout(resolve, 5000))
+        } else {
+          await new Promise((resolve) => setTimeout(resolve, 2000))
+        }
       }
     }
   }
@@ -237,7 +260,11 @@ class WorkerService {
     }
 
     try {
-      await this.redis.quit()
+      if (this.redis.status === "ready") {
+        await this.redis.quit()
+      } else {
+        this.redis.disconnect()
+      }
     } catch (error) {
       logger.error("Error during Redis shutdown:", error)
     }
