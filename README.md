@@ -17,7 +17,6 @@ A production-ready full-stack application for government-funded provider enrollm
 - **Backend**: Next.js API routes, MongoDB, Upstash Redis
 - **Worker**: Node.js, Playwright, Docker
 - **Storage**: AWS S3 with KMS encryption
-- **Email**: Postmark
 - **Auth**: Clerk (with fallback)
 
 ## Quick Start
@@ -28,7 +27,6 @@ A production-ready full-stack application for government-funded provider enrollm
 - MongoDB Atlas account
 - Upstash Redis account
 - AWS S3 bucket with KMS key
-- Postmark account (optional)
 
 ### 1. Clone and Install
 
@@ -40,18 +38,20 @@ npm install
 
 ### 2. Environment Setup
 
-Copy \`.env.example\` to \`.env.local\` and configure:
+Copy `.env.example` to `.env.local` and configure:
 
 \`\`\`bash
 cp .env.example .env.local
 \`\`\`
 
 Required environment variables:
-- \`MONGODB_URI\`: MongoDB connection string
-- \`UPSTASH_REDIS_REST_URL\` & \`UPSTASH_REDIS_REST_TOKEN\`: Redis configuration
-- \`AWS_*\`: S3 and KMS configuration
-- \`ID_SALT\` & \`JWT_SECRET\`: Random 128-bit hex strings
-- \`WORKER_AUTH_TOKEN\`: Random secret for worker authentication
+- `MONGODB_URI`: MongoDB connection string
+- `UPSTASH_REDIS_REST_URL` & `UPSTASH_REDIS_REST_TOKEN`: Redis configuration
+- `AWS_*`: S3 and KMS configuration
+- `ID_SALT`: Random string for UID generation
+- `WORKER_AUTH_TOKEN`: Random secret for worker authentication
+- `ADMIN_USERNAME` & `ADMIN_PASSWORD`: Admin credentials
+- `ADMIN_EMAILS` & `NEXT_PUBLIC_ADMIN_EMAILS`: Admin email allowlist
 
 ### 3. Database Setup
 
@@ -86,13 +86,13 @@ Deploy to Fly.io, Render, or your preferred container platform.
 
 ### For Applicants
 
-1. Visit \`/apply\` to complete the application form
+1. Visit `/apply` to complete the application form
 2. Upload optional documents (photo, video, resume)
 3. Submit application and receive confirmation
 
 ### For Administrators
 
-1. Access \`/admin\` (authentication required)
+1. Access `/admin` (authentication required)
 2. View and search applicants
 3. Click on applicants to view detailed information
 4. Start enrollment processes for specific colleges
@@ -100,9 +100,9 @@ Deploy to Fly.io, Render, or your preferred container platform.
 
 ### Monitoring
 
-- Health checks: \`/api/health\`
-- Metrics: \`/api/metrics\`
-- Admin monitoring: \`/admin/monitoring\`
+- Health checks: `/api/health`
+- Metrics: `/api/metrics`
+- Admin monitoring: `/admin/monitoring`
 
 ## Security Features
 
@@ -116,14 +116,14 @@ Deploy to Fly.io, Render, or your preferred container platform.
 
 ## Adding New Colleges
 
-1. Add provider to \`data/providers.json\`
-2. Create adapter file in \`worker/adapters/provider-id.json\`
+1. Add provider to `data/providers.json`
+2. Create adapter file in `worker/adapters/provider-id.json`
 3. Define automation steps for the college's form
 4. Test thoroughly before production deployment
 
 ## Monitoring & Maintenance
 
-- Monitor system health at \`/api/health\`
+- Monitor system health at `/api/health`
 - View metrics and logs in admin dashboard
 - Check worker logs for automation issues
 - Monitor Redis queue length for bottlenecks
@@ -138,3 +138,7 @@ For technical support or questions:
 ## License
 
 Government use only. All rights reserved.
+\`\`\`
+
+```typescriptreact file="lib/email.ts" isDeleted="true"
+...deleted...

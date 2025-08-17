@@ -2,7 +2,6 @@ import { type NextRequest, NextResponse } from "next/server"
 import { z } from "zod"
 import { getEnrollmentsCollection, getApplicantsCollection } from "@/lib/database"
 import { broadcastEvent } from "../stream/route"
-import { sendEnrollmentEmail } from "@/lib/email"
 import { redactPII } from "@/lib/utils"
 
 const CallbackSchema = z.object({
@@ -77,19 +76,19 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
       },
     })
 
-    // Send email notifications
-    if (applicant) {
-      try {
-        await sendEnrollmentEmail({
-          applicant,
-          enrollment: { ...enrollment, ...updateData },
-          type: status === "submitted" || status === "confirmed" ? "success" : "failure",
-        })
-      } catch (emailError) {
-        console.error("Failed to send email:", redactPII(emailError))
-        // Don't fail the callback if email fails
-      }
-    }
+    // Email notifications have been disabled per user request
+    // if (applicant) {
+    //   try {
+    //     await sendEnrollmentEmail({
+    //       applicant,
+    //       enrollment: { ...enrollment, ...updateData },
+    //       type: status === "submitted" || status === "confirmed" ? "success" : "failure",
+    //     })
+    //   } catch (emailError) {
+    //     console.error("Failed to send email:", redactPII(emailError))
+    //     // Don't fail the callback if email fails
+    //   }
+    // }
 
     console.log(
       "Enrollment completed:",
