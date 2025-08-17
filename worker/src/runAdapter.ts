@@ -104,7 +104,7 @@ export async function runAdapter(job: EnrollmentJob): Promise<RunResult> {
           },
         })
 
-        await executeStep(page, step, applicant, job.id)
+        await executeStep(page, step as AdapterStep, applicant, job.id)
 
         // Take screenshot after important steps
         if (["goto", "fill", "click", "upload"].includes(step.action) && process.env.SCREENSHOTS === "true") {
@@ -260,7 +260,7 @@ async function executeStep(page: Page, step: AdapterStep, applicant: any, jobId:
       break
 
     default:
-      throw new Error(`Unknown action: ${step.action}`)
+      throw new Error(`Unknown action: ${(step as any).action}`)
   }
 }
 

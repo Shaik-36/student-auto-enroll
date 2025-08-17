@@ -140,5 +140,5 @@ For technical support or questions:
 Government use only. All rights reserved.
 \`\`\`
 
-```typescriptreact file="lib/email.ts" isDeleted="true"
+\`\`\`typescriptreact file="lib/email.ts" isDeleted="true"
 ...deleted...

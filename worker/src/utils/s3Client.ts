@@ -20,7 +20,8 @@ export async function uploadScreenshot(screenshot: Buffer, jobId: string, stepIn
       throw new Error(`Failed to get presigned URL: ${response.status}`)
     }
 
-    const { url, key } = await response.json()
+    const presignResponse: { url: string; key: string } = await response.json()
+    const { url, key } = presignResponse
 
     // Upload screenshot to S3
     const uploadResponse = await fetch(url, {

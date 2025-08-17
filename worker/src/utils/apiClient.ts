@@ -14,7 +14,7 @@ export async function fetchApplicantData(uid: string) {
       throw new Error(`HTTP ${response.status}: ${response.statusText}`)
     }
 
-    const result = await response.json()
+    const result: { success: boolean; data?: any; error?: string } = await response.json()
 
     if (!result.success) {
       throw new Error(result.error || "Failed to fetch applicant data")
