@@ -20,17 +20,41 @@ class WorkerService {
   private currentJob: EnrollmentJob | null = null
 
   constructor() {
-    this.redis = new Redis(process.env.REDIS_URL!, {
+    const redisUrl = process.env.REDIS_URL
+
+    if (!redisUrl) {
+      logger.error("REDIS_URL environment variable is not set!")
+      logger.error(
+        "Available environment variables:",
+        Object.keys(process.env).filter((key) => key.includes("REDIS")),
+      )
+      process.exit(1)
+    }
+
+    logger.info("Connecting to Redis with URL:", redisUrl.replace(/\/\/.*@/, "//***:***@"))
+
+    this.redis = new Redis(redisUrl, {
       maxRetriesPerRequest: 3,
       lazyConnect: true,
+      retryDelayOnFailover: 100,
+      enableReadyCheck: false,
+      maxRetriesPerRequest: null,
     })
 
     this.redis.on("connect", () => {
-      logger.info("Connected to Redis")
+      logger.info("Connected to Redis successfully")
     })
 
     this.redis.on("error", (error) => {
       logger.error("Redis connection error:", error)
+    })
+
+    this.redis.on("ready", () => {
+      logger.info("Redis connection is ready")
+    })
+
+    this.redis.on("close", () => {
+      logger.warn("Redis connection closed")
     })
 
     // Graceful shutdown
@@ -42,13 +66,21 @@ class WorkerService {
     logger.info("Starting FreeCourses Worker Service")
 
     try {
-      await this.redis.connect()
-      this.isRunning = true
+      await Promise.race([
+        this.redis.connect(),
+        new Promise((_, reject) =>
+          setTimeout(() => reject(new Error("Redis connection timeout after 10 seconds")), 10000),
+        ),
+      ])
 
+      this.isRunning = true
       logger.info("Worker service started successfully")
       await this.processJobs()
     } catch (error) {
       logger.error("Failed to start worker service:", error)
+      logger.error("Environment check - REDIS_URL exists:", !!process.env.REDIS_URL)
+      logger.error("Environment check - API_BASE:", process.env.API_BASE)
+      logger.error("Environment check - WORKER_AUTH_TOKEN exists:", !!process.env.WORKER_AUTH_TOKEN)
       process.exit(1)
     }
   }
@@ -204,7 +236,12 @@ class WorkerService {
       }
     }
 
-    await this.redis.quit()
+    try {
+      await this.redis.quit()
+    } catch (error) {
+      logger.error("Error during Redis shutdown:", error)
+    }
+
     logger.info("Worker service shut down complete")
     process.exit(0)
   }
