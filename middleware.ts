@@ -11,7 +11,7 @@ const ratelimit = new Ratelimit({
 })
 
 // Admin email allowlist (fallback if Clerk is not configured)
-const ADMIN_EMAILS = process.env.ADMIN_EMAILS?.split(",") || []
+const ADMIN_EMAILS = process.env.ADMIN_EMAILS?.split(",").map((e) => e.trim()) || []
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
@@ -67,12 +67,18 @@ export async function middleware(request: NextRequest) {
     const hasClerk = process.env.CLERK_SECRET_KEY && process.env.CLERK_PUBLISHABLE_KEY
 
     if (!hasClerk) {
-      // Fallback: Simple email allowlist check
-      const userEmail = request.headers.get("x-user-email") // This would come from your auth system
+      const adminSession = request.cookies.get("admin-session")?.value
 
-      if (!userEmail || !ADMIN_EMAILS.includes(userEmail)) {
+      console.log("[v0] Admin route access attempt:", pathname)
+      console.log("[v0] Admin session cookie:", adminSession)
+      console.log("[v0] Admin emails allowlist:", ADMIN_EMAILS)
+
+      if (!adminSession || !ADMIN_EMAILS.includes(adminSession)) {
+        console.log("[v0] Redirecting to signin - no valid session")
         return NextResponse.redirect(new URL("/auth/signin", request.url))
       }
+
+      console.log("[v0] Admin access granted for:", adminSession)
     }
     // If Clerk is configured, it will handle auth automatically
   }

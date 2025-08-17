@@ -22,24 +22,28 @@ export function SignInForm() {
     setIsLoading(true)
 
     try {
-      // Simple email validation for demo
-      const adminEmails = process.env.NEXT_PUBLIC_ADMIN_EMAILS?.split(",") || []
+      const response = await fetch("/api/auth/signin", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ email }),
+      })
 
-      if (!adminEmails.includes(email)) {
-        throw new Error("Access denied. Contact administrator for access.")
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.error || "Sign in failed")
       }
-
-      // In a real implementation, this would authenticate with Clerk or another provider
-      // For demo purposes, we'll just set a simple session
-      document.cookie = `admin-session=${email}; path=/; max-age=86400; secure; samesite=strict`
 
       toast({
         title: "Sign In Successful",
         description: "Redirecting to admin dashboard...",
       })
 
-      router.push("/admin")
+      window.location.href = "/admin"
     } catch (error) {
+      console.error("[v0] Signin error:", error)
       toast({
         title: "Sign In Failed",
         description: error instanceof Error ? error.message : "Please try again.",
