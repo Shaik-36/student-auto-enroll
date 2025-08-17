@@ -1,63 +1,39 @@
-FROM node:20-slim
-
-# Install system dependencies for Playwright
-RUN apt-get update && apt-get install -y \
-    wget \
-    gnupg \
-    ca-certificates \
-    procps \
-    libxss1 \
-    libgconf-2-4 \
-    libxrandr2 \
-    libasound2 \
-    libpangocairo-1.0-0 \
-    libatk1.0-0 \
-    libcairo-gobject2 \
-    libgtk-3-0 \
-    libgdk-pixbuf2.0-0 \
-    libxcomposite1 \
-    libxcursor1 \
-    libxdamage1 \
-    libxi6 \
-    libxtst6 \
-    libnss3 \
-    libcups2 \
-    libxss1 \
-    libxrandr2 \
-    libasound2 \
-    libpangocairo-1.0-0 \
-    libatk1.0-0 \
-    libcairo-gobject2 \
-    libdrm2 \
-    libxkbcommon0 \
-    libatspi2.0-0 \
-    && rm -rf /var/lib/apt/lists/*
-
+# ---------- Build stage (dev deps) ----------
+FROM mcr.microsoft.com/playwright:v1.46.0-jammy AS builder
 WORKDIR /app
 
-# Copy package files
+# Prevent postinstall from re-downloading browsers (already in base image)
+ENV PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1
+ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
+
+# Install deps with lockfile (commit package-lock.json first)
 COPY package*.json ./
+RUN npm ci
 
-# Install dependencies
-RUN npm ci --only=production
-
-# Install Playwright browsers
-RUN npx playwright install --with-deps chromium
-
-# Copy source code
+# Build
 COPY . .
-
-# Build TypeScript
 RUN npm run build
 
-# Create non-root user
-RUN groupadd -r worker && useradd -r -g worker -G audio,video worker \
-    && mkdir -p /home/worker/Downloads \
-    && chown -R worker:worker /home/worker \
-    && chown -R worker:worker /app
+# ---------- Runtime stage (prod deps only) ----------
+FROM mcr.microsoft.com/playwright:v1.46.0-jammy
+WORKDIR /app
 
-USER worker
+# Same env so Playwright uses baked-in browsers
+ENV NODE_ENV=production \
+    PLAYWRIGHT_HEADLESS=true \
+    LOG_LEVEL=info \
+    PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 \
+    PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
 
-EXPOSE 3001
+# Only what we need at runtime
+COPY --from=builder /app/dist ./dist
+COPY --from=builder /app/package*.json ./
 
-CMD ["npm", "start"]
+# Install prod deps only (no dev)
+RUN npm ci --omit=dev --ignore-scripts
+
+# Use non-root user provided by Playwright image
+USER pwuser
+
+# Background workers don't need a port
+CMD ["node", "dist/index.js"]

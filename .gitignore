@@ -1,27 +1,71 @@
-# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+# ----------------------------
+# Dependencies (any depth)
+# ----------------------------
+node_modules/
+**/node_modules/
 
-# dependencies
-/node_modules
+# ----------------------------
+# Build artifacts & caches
+# ----------------------------
+# Next.js
+.next/
+**/.next/
+out/
+**/out/
 
-# next.js
-/.next/
-/out/
+# Common JS/TS builds
+dist/
+**/dist/
+build/
+**/build/
+*.tsbuildinfo
+**/*.tsbuildinfo
+next-env.d.ts
 
-# production
-/build
+# Bundler/task caches
+**/.turbo/
+**/.parcel-cache/
+**/.vite/
+**/.eslintcache
+**/.cache/
+.tmp/
 
-# debug
+# ----------------------------
+# Logs
+# ----------------------------
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
-.pnpm-debug.log*
+pnpm-debug.log*
+**/*.log
 
-# env files
-.env*
+# ----------------------------
+# Env files (keep examples)
+# ----------------------------
+.env
+.env.*
+!.env.example
+!**/.env.example
 
-# vercel
+# ----------------------------
+# Platform/host
+# ----------------------------
 .vercel
+**/.vercel
 
-# typescript
-*.tsbuildinfo
-next-env.d.ts
+# ----------------------------
+# Test artifacts
+# ----------------------------
+coverage
+**/coverage
+**/playwright-report/
+**/test-results/
+**/.playwright*
+
+# ----------------------------
+# OS & editor junk
+# ----------------------------
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
