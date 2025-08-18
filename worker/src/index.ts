@@ -18,6 +18,9 @@ class WorkerService {
   private redis: Redis
   private isRunning = false
   private currentJob: EnrollmentJob | null = null
+  private reconnectAttempts = 0
+  private maxReconnectAttempts = 10
+  private reconnectBackoff = 1000
 
   constructor() {
     const redisUrl = process.env.REDIS_URL
@@ -34,26 +37,35 @@ class WorkerService {
     logger.info("Connecting to Redis with URL:", redisUrl.replace(/\/\/.*@/, "//***:***@"))
 
     this.redis = new Redis(redisUrl, {
-      maxRetriesPerRequest: 3, // Use finite retries instead of null for stability
-      lazyConnect: false,
+      maxRetriesPerRequest: null, // Allow unlimited retries for stability
+      lazyConnect: true, // Connect manually for better error handling
       enableReadyCheck: true,
-      connectTimeout: 10000,
-      commandTimeout: 5000, // Shorter timeout to prevent hanging
+      connectTimeout: 30000, // Increased timeout
+      commandTimeout: 10000,
       keepAlive: 30000,
       family: 4,
-      // Reconnection settings
+      retryDelayOnFailover: 100,
+      maxRetriesPerRequest: null,
       reconnectOnError: (err) => {
-        logger.warn("Redis reconnecting due to error:", err.message)
-        return err.message.includes("READONLY") || err.message.includes("ECONNRESET")
+        const targetError =
+          err.message.includes("READONLY") || err.message.includes("ECONNRESET") || err.message.includes("ETIMEDOUT")
+        if (targetError) {
+          logger.warn("Redis reconnecting due to error:", err.message)
+        }
+        return targetError
       },
+      retryDelayOnClusterDown: 300,
+      retryDelayOnFailover: 100,
     })
 
     this.redis.on("connect", () => {
       logger.info("Connected to Redis")
+      this.reconnectAttempts = 0 // Reset on successful connection
     })
 
     this.redis.on("ready", () => {
       logger.info("Redis connection is ready")
+      this.reconnectAttempts = 0
     })
 
     this.redis.on("error", (error) => {
@@ -63,8 +75,20 @@ class WorkerService {
 
     this.redis.on("close", () => {
       logger.warn("Redis connection closed")
-      if (this.isRunning) {
-        logger.info("Attempting to reconnect to Redis...")
+      if (this.isRunning && this.reconnectAttempts < this.maxReconnectAttempts) {
+        this.reconnectAttempts++
+        const delay = this.reconnectBackoff * Math.pow(2, this.reconnectAttempts - 1)
+        logger.info(`Attempting reconnection ${this.reconnectAttempts}/${this.maxReconnectAttempts} in ${delay}ms...`)
+        setTimeout(() => {
+          if (this.isRunning) {
+            this.redis.connect().catch((err) => {
+              logger.error("Reconnection failed:", err.message)
+            })
+          }
+        }, delay)
+      } else if (this.reconnectAttempts >= this.maxReconnectAttempts) {
+        logger.error("Max reconnection attempts reached. Shutting down.")
+        this.shutdown()
       }
     })
 
@@ -81,8 +105,9 @@ class WorkerService {
     logger.info("Starting FreeCourses Worker Service")
 
     try {
+      await this.redis.connect()
       await this.redis.ping()
-      logger.info("Connected to Redis")
+      logger.info("Successfully connected to Redis")
 
       this.isRunning = true
       logger.info("Worker service started successfully")
@@ -92,7 +117,13 @@ class WorkerService {
       logger.error("Environment check - REDIS_URL exists:", !!process.env.REDIS_URL)
       logger.error("Environment check - API_BASE:", process.env.API_BASE)
       logger.error("Environment check - WORKER_AUTH_TOKEN exists:", !!process.env.WORKER_AUTH_TOKEN)
-      process.exit(1)
+
+      if (this.reconnectAttempts < this.maxReconnectAttempts) {
+        logger.info("Retrying connection in 5 seconds...")
+        setTimeout(() => this.start(), 5000)
+      } else {
+        process.exit(1)
+      }
     }
   }
 
@@ -100,8 +131,8 @@ class WorkerService {
     while (this.isRunning) {
       try {
         if (this.redis.status !== "ready") {
-          logger.warn("Redis not ready, waiting...")
-          await new Promise((resolve) => setTimeout(resolve, 1000))
+          logger.warn(`Redis not ready (status: ${this.redis.status}), waiting...`)
+          await new Promise((resolve) => setTimeout(resolve, 2000))
           continue
         }
 
@@ -124,14 +155,23 @@ class WorkerService {
           this.currentJob = null
         } else {
           // No jobs available, wait before checking again
-          await new Promise((resolve) => setTimeout(resolve, 2000))
+          await new Promise((resolve) => setTimeout(resolve, 3000))
         }
       } catch (error) {
         logger.error("Error processing jobs:", redactPII(error))
 
-        if (error instanceof Error && error.message.includes("Connection is closed")) {
-          logger.warn("Redis connection lost, waiting for reconnection...")
-          await new Promise((resolve) => setTimeout(resolve, 5000))
+        if (error instanceof Error) {
+          if (
+            error.message.includes("Connection is closed") ||
+            error.message.includes("ECONNRESET") ||
+            error.message.includes("ETIMEDOUT")
+          ) {
+            logger.warn("Redis connection issue, waiting for reconnection...")
+            await new Promise((resolve) => setTimeout(resolve, 5000))
+          } else {
+            logger.error("Unexpected error, backing off...")
+            await new Promise((resolve) => setTimeout(resolve, 3000))
+          }
         } else {
           await new Promise((resolve) => setTimeout(resolve, 2000))
         }
