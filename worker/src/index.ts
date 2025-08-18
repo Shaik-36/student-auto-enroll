@@ -15,6 +15,8 @@ interface EnrollmentJob {
 class WorkerService {
   private redis: Redis
   private isRunning = false
+  private connectionAttempts = 0
+  private maxConnectionAttempts = 5
 
   constructor() {
     const redisUrl = process.env.REDIS_URL
@@ -27,17 +29,29 @@ class WorkerService {
     console.log("Connecting to Redis...")
 
     this.redis = new Redis(redisUrl, {
-      maxRetriesPerRequest: 3,
-      connectTimeout: 10000,
-      lazyConnect: true,
+      maxRetriesPerRequest: null,
+      connectTimeout: 30000,
+      commandTimeout: 30000,
+      retryDelayOnFailover: 100,
     })
 
     this.redis.on("connect", () => {
       console.log("Connected to Redis")
+      this.connectionAttempts = 0
     })
 
     this.redis.on("error", (error) => {
       console.error("Redis error:", error.message)
+      this.connectionAttempts++
+
+      if (this.connectionAttempts >= this.maxConnectionAttempts) {
+        console.error("Max connection attempts reached. Shutting down.")
+        process.exit(1)
+      }
+    })
+
+    this.redis.on("close", () => {
+      console.log("Redis connection closed")
     })
 
     // Graceful shutdown
@@ -49,10 +63,23 @@ class WorkerService {
     console.log("Starting FreeCourses Worker Service")
 
     try {
-      await this.redis.connect()
-      await this.redis.ping()
-      console.log("Successfully connected to Redis")
+      await new Promise((resolve, reject) => {
+        const timeout = setTimeout(() => {
+          reject(new Error("Connection timeout"))
+        }, 30000)
 
+        this.redis.once("ready", () => {
+          clearTimeout(timeout)
+          resolve(true)
+        })
+
+        this.redis.once("error", (error) => {
+          clearTimeout(timeout)
+          reject(error)
+        })
+      })
+
+      console.log("Successfully connected to Redis")
       this.isRunning = true
       console.log("Worker service started successfully")
       await this.processJobs()
@@ -143,7 +170,7 @@ class WorkerService {
     this.isRunning = false
 
     try {
-      await this.redis.quit()
+      this.redis.disconnect()
     } catch (error) {
       console.error("Error during Redis shutdown:", error)
     }
