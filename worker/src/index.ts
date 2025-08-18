@@ -44,8 +44,6 @@ class WorkerService {
       commandTimeout: 10000,
       keepAlive: 30000,
       family: 4,
-      retryDelayOnFailover: 100,
-      maxRetriesPerRequest: null,
       reconnectOnError: (err) => {
         const targetError =
           err.message.includes("READONLY") || err.message.includes("ECONNRESET") || err.message.includes("ETIMEDOUT")
@@ -55,7 +53,6 @@ class WorkerService {
         return targetError
       },
       retryDelayOnClusterDown: 300,
-      retryDelayOnFailover: 100,
     })
 
     this.redis.on("connect", () => {
