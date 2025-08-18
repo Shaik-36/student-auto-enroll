@@ -1,5 +1,4 @@
 import { chromium, type Browser, type Page } from "playwright"
-import { logger } from "./utils/logger"
 import { redactPII } from "./utils/security"
 import { loadAdapter } from "./utils/adapterLoader"
 import { fetchApplicantData } from "./utils/apiClient"
@@ -43,7 +42,7 @@ export async function runAdapter(job: EnrollmentJob): Promise<RunResult> {
   const screenshots: string[] = []
 
   try {
-    logger.info(
+    console.log(
       "Starting enrollment automation:",
       redactPII({
         jobId: job.id,
@@ -86,7 +85,7 @@ export async function runAdapter(job: EnrollmentJob): Promise<RunResult> {
     // Set up page event handlers
     page.on("console", (msg) => {
       if (msg.type() === "error") {
-        logger.warn("Browser console error:", msg.text())
+        console.warn("Browser console error:", msg.text())
       }
     })
 
@@ -114,7 +113,7 @@ export async function runAdapter(job: EnrollmentJob): Promise<RunResult> {
           }
         }
       } catch (error) {
-        logger.error(
+        console.error(
           "Step execution failed:",
           redactPII({
             jobId: job.id,
@@ -139,7 +138,7 @@ export async function runAdapter(job: EnrollmentJob): Promise<RunResult> {
     // Try to extract confirmation details
     const result = await extractConfirmationDetails(page)
 
-    logger.info(
+    console.log(
       "Enrollment automation completed successfully:",
       redactPII({
         jobId: job.id,
@@ -153,7 +152,7 @@ export async function runAdapter(job: EnrollmentJob): Promise<RunResult> {
       artifacts: { screenshots },
     }
   } catch (error) {
-    logger.error(
+    console.error(
       "Enrollment automation failed:",
       redactPII({
         jobId: job.id,
@@ -234,7 +233,7 @@ async function executeStep(page: Page, step: AdapterStep, applicant: any, jobId:
 
         const uploadLocator = getLocator(page, step.target!, step.by)
         // This would need to be implemented with actual file handling
-        logger.warn("File upload not fully implemented in demo")
+        console.warn("File upload not fully implemented in demo")
       }
       break
 
@@ -249,7 +248,7 @@ async function executeStep(page: Page, step: AdapterStep, applicant: any, jobId:
         data: { reason: "human_intervention_required", message: step.description },
       })
 
-      logger.info("Pausing for human intervention:", step.description)
+      console.log("Pausing for human intervention:", step.description)
       // In production, this would wait for admin to resume
       await page.waitForTimeout(5000) // Demo: just wait 5 seconds
       break
@@ -326,7 +325,7 @@ async function extractConfirmationDetails(page: Page) {
       result.confirmationUrl = currentUrl
     }
   } catch (error) {
-    logger.warn("Failed to extract confirmation details:", error)
+    console.warn("Failed to extract confirmation details:", error)
   }
 
   return result
@@ -348,7 +347,7 @@ async function captureScreenshot(page: Page, jobId: string, stepIndex: number): 
 
     return screenshotUrl
   } catch (error) {
-    logger.error("Failed to capture screenshot:", redactPII(error))
+    console.error("Failed to capture screenshot:", redactPII(error))
     return null
   }
 }
@@ -376,6 +375,6 @@ async function sendEvent(jobId: string, event: any) {
       throw new Error(`HTTP ${response.status}`)
     }
   } catch (error) {
-    logger.error("Failed to send event:", redactPII(error))
+    console.error("Failed to send event:", redactPII(error))
   }
 }

@@ -1,5 +1,3 @@
-import { logger } from "./logger"
-
 export async function uploadScreenshot(screenshot: Buffer, jobId: string, stepIndex: number): Promise<string | null> {
   try {
     // Get presigned URL for screenshot upload
@@ -39,7 +37,7 @@ export async function uploadScreenshot(screenshot: Buffer, jobId: string, stepIn
     // Return the S3 key for later signed URL generation
     return key
   } catch (error) {
-    logger.error("Failed to upload screenshot:", error)
+    console.error("Failed to upload screenshot:", error)
     return null
   }
 }

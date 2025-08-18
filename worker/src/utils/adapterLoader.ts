@@ -1,6 +1,5 @@
 import { promises as fs } from "fs"
 import path from "path"
-import { logger } from "./logger"
 
 interface AdapterStep {
   action: string
@@ -24,10 +23,10 @@ export async function loadAdapter(providerId: string): Promise<Adapter | null> {
     const adapterData = await fs.readFile(adapterPath, "utf-8")
     const adapter: Adapter = JSON.parse(adapterData)
 
-    logger.info(`Loaded adapter for provider: ${providerId}`)
+    console.log(`Loaded adapter for provider: ${providerId}`)
     return adapter
   } catch (error) {
-    logger.error(`Failed to load adapter for provider ${providerId}:`, error)
+    console.error(`Failed to load adapter for provider ${providerId}:`, error)
     return null
   }
 }

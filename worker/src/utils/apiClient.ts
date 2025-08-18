@@ -1,4 +1,3 @@
-import { logger } from "./logger"
 import { redactPII } from "./security"
 
 export async function fetchApplicantData(uid: string) {
@@ -20,10 +19,10 @@ export async function fetchApplicantData(uid: string) {
       throw new Error(result.error || "Failed to fetch applicant data")
     }
 
-    logger.info("Fetched applicant data:", redactPII({ uid, hasData: !!result.data }))
+    console.log("Fetched applicant data:", redactPII({ uid, hasData: !!result.data }))
     return result.data
   } catch (error) {
-    logger.error("Failed to fetch applicant data:", redactPII({ uid, error }))
+    console.error("Failed to fetch applicant data:", redactPII({ uid, error }))
     return null
   }
 }
