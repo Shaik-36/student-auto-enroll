@@ -60,7 +60,7 @@
     "lucide-react": "^0.454.0",
     "mongodb": "latest",
     "mongodb-client-encryption": "latest",
-    "next": "15.2.4",
+    "next": "15.2.8",
     "next-themes": "latest",
     "path": "latest",
     "playwright": "latest",
